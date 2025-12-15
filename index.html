@@ -1,0 +1,89 @@
+<!-- 
+
+METHOD: GET
+API: https://api.vidfly.ai/api/media/youtube/download?url={LINK}
+
+Code with https://t.me/providerbotz
+
+
+-->
+
+<!--- Example Video Downloader -->
+<style>
+  .video-card {
+    text-align: center;
+    border: 1px solid #ddd;
+    padding: 16px;
+    border-radius: 10px;
+    width: 300px;
+    margin: 20px auto;
+    background: #fafafa;
+  }
+  .thumb {
+    width: 100%;
+    border-radius: 8px;
+  }
+  .quality-btn {
+    background: #007bff;
+    border: none;
+    color: white;
+    padding: 8px 12px;
+    margin: 5px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .quality-btn:hover {
+    background: #0056b3;
+  }
+</style>
+
+<input id="ytLink" placeholder="Paste YouTube link here" style="width: 80%; padding: 8px;" />
+<button onclick="getVideo()">Fetch</button>
+
+<div id="result"></div>
+
+<script>
+async function fetchYouTubeData(videoURL) {
+  const apiURL = `https://api.vidfly.ai/api/media/youtube/download?url=${encodeURIComponent(videoURL)}`;
+  try {
+    const response = await fetch(apiURL);
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error("API request failed:", error);
+  }
+}
+
+function renderVideoInfo(apiResponse) {
+  if (apiResponse.code !== 0) {
+    document.getElementById("result").innerHTML = `<p>Error fetching video info</p>`;
+    return;
+  }
+
+  const { cover, duration, items } = apiResponse.data;
+  const videos = items.filter(item => item.type === "video").sort((a, b) => (b.height || 0) - (a.height || 0));
+
+  const durationText = `${Math.floor(duration / 60)}:${(duration % 60).toString().padStart(2, "0")}`;
+
+  const linksHTML = videos
+    .map(v => `<button class="quality-btn" onclick="window.open('${v.url}', '_blank')">${v.label}</button>`)
+    .join("");
+
+  document.getElementById("result").innerHTML = `
+    <div class="video-card">
+      <img src="${cover}" alt="Thumbnail" class="thumb" />
+      <p><strong>Duration:</strong> ${durationText}</p>
+      <div class="res-buttons">${linksHTML}</div>
+    </div>
+  `;
+}
+
+async function getVideo() {
+  const link = document.getElementById("ytLink").value;
+  if (!link) return alert("Please enter a YouTube link.");
+  document.getElementById("result").innerHTML = "<p>Loading...</p>";
+  const data = await fetchYouTubeData(link);
+  renderVideoInfo(data);
+}
+</script>
